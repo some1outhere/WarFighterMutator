@@ -4,6 +4,7 @@
 behaviour("main_wfm")
 
 local hitCache = {}
+local playerPartCache = {}
 local createdWeapCache = {}
 
 local Euler = Quaternion.Euler
@@ -270,13 +271,15 @@ function main_wfm:LateUpdate()
 			local actor = hit.collider.gameObject:GetComponentInParent(Actor)
 
 			if hitCache[hit.transform.name] ~= nil then
-				if hitCache[hit.transform.name] ~= "isPlayer" then
+				if playerPartCache[hit.transform.name] == nil then
+					print("passed player check")
 					pushback = hit.distance - 0.8
 				end
 			else
 				hitCache[hit.transform.name] = hit
 				if actor ~= nil and actor.isBot == false then
-					hitCache[hit.transform.name] = "isPlayer"
+					print("oh is player! "..hit.transform.name)
+					playerPartCache[hit.transform.name] = hit
 				end
 			end
 		else
