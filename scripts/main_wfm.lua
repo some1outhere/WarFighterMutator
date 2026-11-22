@@ -1,5 +1,6 @@
 -- Register the behaviour
 -- for future self, replace the shit inside behaviour with the file name, idiot.
+-- the current version of this so far i lowkey lost count so ill call this version 11/22/2026 or version november 22, stupid i know but it works ig
 behaviour("main_wfm")
 
 local hitCache = {}
