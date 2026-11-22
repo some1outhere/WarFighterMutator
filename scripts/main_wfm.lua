@@ -269,7 +269,7 @@ function main_wfm:LateUpdate()
 			if hitCache[hit.transform.name] ~= nil then
 				pushback = hit.distance - 0.8
 			else
-				if hit.collider.gameObject.GetComponentInParent(Actor) == nil or hit.collider.gameObject.GetComponentInParent(Actor).isBot then
+				if hitCache[hit.transform.name] == nil and hit.collider.gameObject.GetComponentInParent(Actor) == nil or hit.collider.gameObject.GetComponentInParent(Actor).isBot == true then
 					hitCache[hit.transform.name] = hit
 				end
 			end
