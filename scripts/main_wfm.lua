@@ -266,11 +266,16 @@ function main_wfm:LateUpdate()
 		local hit = Physics.Raycast(ray, 0.8, target)
 
 		if hit then
+			local actor = hit.collider.gameObject:GetComponentInParent(Actor)
+
 			if hitCache[hit.transform.name] ~= nil then
-				pushback = hit.distance - 0.8
+				if hitCache[hit.transform.name] ~= "isPlayer" then
+					pushback = hit.distance - 0.8
+				end
 			else
-				if hitCache[hit.transform.name] == nil and hit.collider.gameObject.GetComponentInParent(Actor) == nil or hit.collider.gameObject.GetComponentInParent(Actor).isBot == true then
-					hitCache[hit.transform.name] = hit
+				hitCache[hit.transform.name] = hit
+				if actor ~= nil and actor.isBot == false then
+					hitCache[hit.transform.name] = "isPlayer"
 				end
 			end
 		else
