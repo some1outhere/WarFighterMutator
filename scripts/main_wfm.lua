@@ -272,13 +272,13 @@ function main_wfm:LateUpdate()
 
 			if hitCache[hit.transform.name] ~= nil then
 				if playerPartCache[hit.transform.name] == nil then
-					print("passed player check")
+					--print("passed player check")
 					pushback = hit.distance - 0.8
 				end
 			else
 				hitCache[hit.transform.name] = hit
 				if actor ~= nil and actor.isBot == false then
-					print("oh is player! "..hit.transform.name)
+					--print("oh is player! "..hit.transform.name)
 					playerPartCache[hit.transform.name] = hit
 				end
 			end
