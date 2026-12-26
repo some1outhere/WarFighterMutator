@@ -27,6 +27,7 @@ local highready_key = KeyCode.O
 local lowready_key = KeyCode.K
 local arma_zoom_key = KeyCode.T
 local slowwalk_key = KeyCode.LeftAlt
+local rotate_weapon_key = KeyCode.J
 
 local allow_always_checking = false
 
@@ -237,7 +238,9 @@ function main_wfm:LateUpdate()
 		if self.character.isAiming == true and self.settings.allow_deadzone_aim == false then
 			self.offset.deadzone = Vector2(0, 0)
 		else
-			self.offset.deadzone = self.offset.deadzone + Vector2(-getMouse.y * deadzone_mutiplier, getMouse.x * deadzone_mutiplier)
+			if self.settings.is_weapon_rotating == false then
+				self.offset.deadzone = self.offset.deadzone + Vector2(-getMouse.y * deadzone_mutiplier, getMouse.x * deadzone_mutiplier)
+			end
 		end
 
 		if self.settings.allow_deadzone_aim == true then
@@ -257,7 +260,7 @@ function main_wfm:LateUpdate()
 		end
 	end
 
-	if self.settings.allow_sway == true then
+	if self.settings.allow_sway == true and self.settings.is_weapon_rotating == false then
 		self.offset.sway = self.offset.sway + Vector2(getMouse.x * self.settings.sway_multiplier, getMouse.y * self.settings.sway_multiplier)
 		self.offset.sway = Vector2.Lerp(self.offset.sway, Vector2(0, 0), Time.deltaTime * 25)
 	end
@@ -285,6 +288,41 @@ function main_wfm:LateUpdate()
 		else
 			pushback = 0
 		end
+	end
+
+	-- coding this at 4 in the morning does things to you
+	if self.settings.allow_weapon_rotate == true then
+		-- nleh shit here
+		if Input:GetKeyDown(rotate_weapon_key) then
+			self.settings.is_weapon_rotating = not self.settings.is_weapon_rotating
+			Player.allowMouseLook = not self.settings.is_weapon_rotating
+		end
+
+		-- retard
+		if self.settings.is_weapon_rotating == true then
+			self.offset.weapon_rotate.pos = self.offset.weapon_rotate.pos + Vector3(-getMouse.x * 0.5 / 12, 0, 0)
+			self.offset.weapon_rotate.rot = self.offset.weapon_rotate.rot + Vector3(-getMouse.y * 25 / 2, getMouse.x * 25 / 2, 0)
+			self.offset.deadzone = Vector2(0, 0)
+			
+			-- rotation
+			if self.offset.weapon_rotate.rot.magnitude > 75 then
+				self.offset.weapon_rotate.rot = self.offset.weapon_rotate.prevOffset.rot
+			else
+				self.offset.weapon_rotate.prevOffset.rot = self.offset.weapon_rotate.rot
+			end
+
+			-- position
+			if self.offset.weapon_rotate.pos.magnitude > 0.5 then
+				self.offset.weapon_rotate.pos = self.offset.weapon_rotate.prevOffset.pos
+			else
+				self.offset.weapon_rotate.prevOffset.pos = self.offset.weapon_rotate.pos
+			end
+		else
+			self.offset.weapon_rotate.pos = Vector3(0, 0, 0)
+			self.offset.weapon_rotate.rot = Vector3(0, 0, 0)
+		end
+
+		--print(self.settings.is_weapon_rotating)
 	end
 end
 
@@ -332,6 +370,9 @@ function main_wfm:setupBaseSettings()
 		lower_upon_collision = true,
 		weapon_upwards_collision = 0,
 		weapon_rights_collision = 0,
+
+		allow_weapon_rotate = true,
+		is_weapon_rotating = false,
 	}
 	
 	self.offset = {
@@ -400,6 +441,16 @@ function main_wfm:setupBaseSettings()
 			},
 		},
 
+		weapon_rotate = {
+			prevOffset = {
+				pos = Vector3(0, 0, 0),
+				rot = Vector3(0, 0, 0),
+			},
+
+			pos = Vector3(0, 0, 0),
+			rot = Vector3(0, 0, 0),
+		},
+
 		deadzone = Vector2(0, 0),
 		prevDeadzoneOffset = Vector2(0, 0),
 		prevAimDeadzoneOffset = Vector2(0, 0),
@@ -444,7 +495,7 @@ function main_wfm:setConfiguration()
 
 	-- setting up slow walking
 	self.settings.allow_slow_walk = self.script.mutator.GetConfigurationBool("allow_slow_walk")
-	self.settings.slow_walk_speed = self.script.mutator.GetConfigurationFloat("slow_walking_speed")
+	self.settings.slow_walk_speed = self.script.mutator.GetConfigurationRange("slow_walking_speed")
 
 	-- setting up deadzone
 	self.settings.allow_deadzone = self.script.mutator.GetConfigurationBool("allow_deadzone")
@@ -634,6 +685,28 @@ function main_wfm:createWeaponNode(weap)
 
 	createdWeapCache[weap.transform.name] = weap.transform.name
 
+	if self.settings.allow_weapon_rotate == true then
+		local muzzleNode = GameObject.instantiate(self.targets.handle, deadzoneNode.transform.parent.transform)
+		muzzleNode.transform.rotation = weap.transform.rotation
+		muzzleNode.transform.position = weap.transform.position
+		muzzleNode.name = "FAGGOT"
+
+		deadzoneNode.transform.parent = muzzleNode.transform
+
+		print("Handle")
+		print(muzzleNode.transform.name)
+		print(deadzoneNode.transform.parent.name)
+	end
+
+	--[[
+	code from the character wfm converted to weapon to check whats inside of weapon
+	for i = 0, weap.transform.childCount - 1 do
+		local child = weap.transform.GetChild(i)
+		local childObj = child.gameObject.transform
+		print(childObj.transform.name)
+	end
+	]]
+	
 	-- debug purposes
 	--print("Creating weapon setup")
 end
@@ -724,13 +797,13 @@ function main_wfm:viewmodelUpdatingOffsets()
 	local sprintPosition = self.offset.sprint.current.pos
 	local bobbingPosition = self.offset.bobbing.current.pos
 	local highLowReadyPosition = self.offset.high_low_ready.current.pos
-
+	
 	local positionVectors = currentPosition + weaponCollisionPosition + sprintPosition + bobbingPosition + highLowReadyPosition
 	local rotationEulers = currentRotEuler * sprintEuler * bobbingEuler * highLowReadyEuler * weaponCollisionUpEuler * weaponCollisionRightEuler
 	
 	local lerpPosition = Vector3.Lerp(handleNode.transform.localPosition, positionVectors, Time.deltaTime * 12)
 	local lerpRotation = Quaternion.Slerp(handleNode.transform.localRotation, rotationEulers, Time.deltaTime * 12)
-
+	
 	local deadzoneLerpRot = Quaternion.Slerp(
 		deadzoneNode.transform.localRotation,
 		currentDeadzoneEuler * currentSwayEuler,
@@ -740,6 +813,17 @@ function main_wfm:viewmodelUpdatingOffsets()
 	deadzoneNode.transform.localRotation = deadzoneLerpRot
 	handleNode.transform.localPosition = lerpPosition
 	handleNode.transform.localRotation = lerpRotation
+
+	if self.settings.allow_weapon_rotate == true then
+		local weaponPositionVector = Vector3(self.offset.weapon_rotate.pos.x,0, 0)
+		local weaponRotateEuler = Euler(Vector3(self.offset.weapon_rotate.rot.x, self.offset.weapon_rotate.rot.y, 0))
+
+		local lerpRotateWeaponPosition = Vector3.Lerp(deadzoneNode.transform.parent.transform.localPosition, weaponPositionVector, Time.deltaTime * 12)
+		local lerpRotateWeaponRotation = Quaternion.Slerp(deadzoneNode.transform.parent.transform.localRotation, weaponRotateEuler, Time.deltaTime * 12)
+
+		deadzoneNode.transform.parent.transform.localPosition = lerpRotateWeaponPosition
+		deadzoneNode.transform.parent.transform.localRotation = lerpRotateWeaponRotation
+	end
 end
 
 -- restrictions for slow walking

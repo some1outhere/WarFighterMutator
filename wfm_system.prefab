@@ -326,10 +326,6 @@ MonoBehaviour:
         displayName: LEFT/RIGHT LEAN AMOUNT
         orderPriority: 15
         value: 1
-      - id: slow_walking_speed
-        displayName: SLOW WALKING SPEED
-        orderPriority: 18
-        value: 0.6
       - id: deadzone_limit
         displayName: DEADZONE LIMIT
         orderPriority: 22
@@ -350,7 +346,15 @@ MonoBehaviour:
         displayName: SWAY MULTIPLIER
         orderPriority: 28
         value: 2
-      ranges: []
+      ranges:
+      - id: slow_walking_speed
+        displayName: SLOW WALKING SPEED
+        orderPriority: 18
+        value:
+          value: 0.6
+          min: 0
+          max: 1
+          wholeNumbers: 0
       strings:
       - id: turn_off_cao_usedefaultzoom
         displayName: TURN OFF CANTED/OVERHEAD, USE DEFAULT ZOOM, GOOD FOR IMAGE SCOPES

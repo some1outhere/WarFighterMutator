@@ -22,6 +22,9 @@ in my own words: fires when a battle is started
 function character_wfm:Start()
 	-- setting up default shit
 	self.settings = {
+		stamina = 100;
+		max_stamina = 100;
+
 		painWound = 30,
 		heavilyWounded = 25,
 		gearVolume = 1,
@@ -34,6 +37,7 @@ function character_wfm:Start()
 	self.settings.gearVolume = self.script.mutator.GetConfigurationFloat("gear_volume")
 	self.settings.doGearMovement = self.script.mutator.GetConfigurationBool("do_gear_movement")
 
+	self.settings.stamina = self.settings.max_stamina
 	GameEvents.onActorSpawn.AddListener(self, "onSpawn")
 end
 
@@ -92,14 +96,17 @@ function character_wfm:enable(actor, audioNode)
 	local gear_foley = audioNode.transform.GetChild(0).gameObject
 	local wounded = audioNode.transform.GetChild(1).gameObject
 	local heavily_wounded = audioNode.transform.GetChild(2).gameObject
+	local tired_sprint = audioNode.transform.GetChild(3).gameObject
 
 	local gear_foley_soundBank = gear_foley.GetComponent(SoundBank)
 	local wounded_soundBank = wounded.GetComponent(SoundBank)
 	local heaily_wounded_soundBank = heavily_wounded.GetComponent(SoundBank)
-	
+	local sprint_tired_soundBank = tired_sprint.GetComponent(SoundBank)
+
 	local gear_foley_audioSource = gear_foley.GetComponent(AudioSource)
 	local wounded_audioSource = wounded.GetComponent(AudioSource)
 	local heaily_wounded_audioSource = heavily_wounded.GetComponent(AudioSource)
+	local sprint_tired_audioSource = tired_sprint.GetComponent(AudioSource)
 
 	local function gearSounds(velocity)
 		if velocity > 0.02 and self:check(actor) == true then
@@ -150,8 +157,36 @@ function character_wfm:enable(actor, audioNode)
 		end
 	end
 
+	local function exhaustedSounds()
+		local delay = false
+		local fadeOut = 0
+		
+		if self.settings.stamina < 70 then
+			if delay == false then
+				delay = true
+			end
+		end
+
+		if delay == true then
+			fadeOut = fadeOut + 0.5
+				
+			if sprint_tired_soundBank.IsPlaying() == false then
+				sprint_tired_soundBank.PlayRandom()
+			end
+
+			if fadeOut > 10 then
+				fadeOut = 0
+				delay = false
+
+				if sprint_tired_soundBank.IsPlaying() == true then
+					sprint_tired_soundBank.Stop()
+				end
+			end
+		end
+	end
+
 	-- movement sounds
-	-- this is only for player due to some performance issues that im quite inexperienced to fix
+	-- this is only for player due to some performance issues that i have no idea how to fix
 	self.script.StartCoroutine(function()
 		if self.settings.doGearMovement == false then
 			return
@@ -186,6 +221,50 @@ function character_wfm:enable(actor, audioNode)
 
 			woundSounds()
 			coroutine.yield(WaitForSeconds(1))
+		end
+	end)
+
+	-- stamina (WIP)
+	self.script.StartCoroutine(function()
+		if actor.isPlayer == false then
+			return
+		end
+
+		local exhausted = false
+		local breakTime = 0
+
+		while true do
+			coroutine.yield(WaitForSeconds(0.05))
+			exhaustedSounds()
+
+			if exhausted == true then
+				if Player.allowSprint == true then
+					Player.allowSprint = false
+				end
+			else
+				if Player.allowSprint == false then
+					Player.allowSprint = true
+				end
+			end
+
+			if actor.isSprinting == true and exhausted == false then
+				self.settings.stamina = self.settings.stamina - 1
+			elseif actor.isSprinting == false and self.settings.stamina < self.settings.max_stamina then
+				self.settings.stamina = self.settings.stamina + 1
+			end
+
+			if self.settings.stamina <= 0 then
+				exhausted = true
+			end
+
+			if exhausted == true then
+				breakTime = breakTime + 0.5
+
+				if breakTime >= 30 then
+					exhausted = false
+					breakTime = 0
+				end
+			end
 		end
 	end)
 end
