@@ -243,6 +243,7 @@ function main_wfm:LateUpdate()
 			end
 		end
 
+		-- TODO: IN FUTURE UPDATE, FIX THIS, SO YOU CAN HAVE DEADZONE LIMIT AT 0 AND DEADZONE AIM LIMIT AT 15 AND IT'LL WORK FINE
 		if self.settings.allow_deadzone_aim == true then
 			if self.offset.deadzone.magnitude <= self.settings.deadzone_aim_limit then
 				self.offset.prevAimDeadzoneOffset = self.offset.deadzone
