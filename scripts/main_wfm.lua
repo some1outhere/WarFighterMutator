@@ -298,9 +298,14 @@ function main_wfm:LateUpdate()
 			Player.allowMouseLook = not self.settings.is_weapon_rotating
 		end
 
+		if self.character.isFallenOver == true or self.character.isSeated == true or self.character.isOnLadder == true or self.character.isDead == true then
+			self.settings.is_weapon_rotating = false
+			Player.allowMouseLook = true
+		end
+
 		-- retard
 		if self.settings.is_weapon_rotating == true then
-			self.offset.weapon_rotate.pos = self.offset.weapon_rotate.pos + Vector3(-getMouse.x * 0.5 / 12, 0, 0)
+			self.offset.weapon_rotate.pos = self.offset.weapon_rotate.pos + Vector3(-getMouse.x * 0.5 / 12, -getMouse.y * 3 / 23, 0)
 			self.offset.weapon_rotate.rot = self.offset.weapon_rotate.rot + Vector3(-getMouse.y * 25 / 2, getMouse.x * 25 / 2, 0)
 			self.offset.deadzone = Vector2(0, 0)
 			
@@ -472,6 +477,7 @@ function main_wfm:setConfiguration()
 	lowready_key = KeyCode[self.script.mutator.GetConfigurationString("bind_lowready")]
 	slowwalk_key = KeyCode[self.script.mutator.GetConfigurationString("bind_slowwalk")]
 	arma_zoom_key = KeyCode[self.script.mutator.GetConfigurationString("bind_arma_zoom")]
+	rotate_weapon_key = KeyCode[self.script.mutator.GetConfigurationString("bind_manipulation")]
 
 	-- setting up base settings here
 	self.settings.default_fieldofview = self.script.mutator.GetConfigurationInt("default_fieldofview")
@@ -519,6 +525,9 @@ function main_wfm:setConfiguration()
 	self.settings.lower_upon_collision = self.script.mutator.GetConfigurationBool("lower_upon_collision")
 	self.settings.weapon_upwards_collision = self.script.mutator.GetConfigurationInt("weapon_upwards_collision")
 	self.settings.weapon_rights_collision = self.script.mutator.GetConfigurationInt("weapon_rights_collision")
+
+	-- setting up weapon manipulation
+	self.settings.allow_weapon_rotate = self.script.mutator.GetConfigurationBool("allow_weapon_manipulation")
 
 	-- setting up offsets as a whole
 	self.offset.idle.pos = Vector3(
@@ -631,6 +640,9 @@ function main_wfm:onSpawn(actor)
 	-- reset shit
 	is_zooming = false
 	is_slow_walk = false
+
+	self.settings.is_weapon_rotating = false
+	Player.allowMouseLook = true
 
 	current_fieldofview = 90
 	designated_fieldofview = 90
@@ -815,7 +827,7 @@ function main_wfm:viewmodelUpdatingOffsets()
 	handleNode.transform.localRotation = lerpRotation
 
 	if self.settings.allow_weapon_rotate == true then
-		local weaponPositionVector = Vector3(self.offset.weapon_rotate.pos.x,0, 0)
+		local weaponPositionVector = Vector3(self.offset.weapon_rotate.pos.x, self.offset.weapon_rotate.pos.y, 0)
 		local weaponRotateEuler = Euler(Vector3(self.offset.weapon_rotate.rot.x, self.offset.weapon_rotate.rot.y, 0))
 
 		local lerpRotateWeaponPosition = Vector3.Lerp(deadzoneNode.transform.parent.transform.localPosition, weaponPositionVector, Time.deltaTime * 12)

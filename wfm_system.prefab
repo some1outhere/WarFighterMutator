@@ -384,6 +384,10 @@ MonoBehaviour:
         displayName: BIND ARMA ZOOM
         orderPriority: 99
         value: T
+      - id: bind_manipulation
+        displayName: BIND WEAPON MANIPULATION
+        orderPriority: 100
+        value: J
       bools:
       - id: allow_arma_zoom
         displayName: ALLOW ARMA ZOOM
@@ -426,6 +430,10 @@ MonoBehaviour:
           GUN IS ADDED, DISABLE IF THERES NO WEAPONS GETTING ADDED
         orderPriority: 0
         value: 1
+      - id: allow_weapon_manipulation
+        displayName: ALLOW WEAPON MANIPULATION
+        orderPriority: 101
+        value: 1
       dropdowns:
       - id: enabled_canted_overhead
         displayName: ENABLE CANTED/OVERHEAD
@@ -462,6 +470,14 @@ MonoBehaviour:
         displayName: Health amount for Heavily Wounded cries, 0 = off
         orderPriority: 2
         value: 20
+      - id: stamina_amount
+        displayName: Stamina amount
+        orderPriority: 8
+        value: 100
+      - id: stamina_breathing
+        displayName: When to start breathing (0 = Disable)
+        orderPriority: 9
+        value: 70
       floats:
       - id: gear_volume
         displayName: Volume of Gear movement
@@ -473,6 +489,10 @@ MonoBehaviour:
       - id: do_gear_movement
         displayName: Allow gear movement (PLAYER ONLY)
         orderPriority: 3
+        value: 1
+      - id: allow_stamina
+        displayName: Allow Stamina (Player only)
+        orderPriority: 7
         value: 1
       dropdowns:
       - id: restriction_team

@@ -22,8 +22,9 @@ in my own words: fires when a battle is started
 function character_wfm:Start()
 	-- setting up default shit
 	self.settings = {
-		stamina = 100;
-		max_stamina = 100;
+		allow_stamina = false,
+		stamina = 100,
+		max_stamina = 100,
 
 		painWound = 30,
 		heavilyWounded = 25,
@@ -32,6 +33,9 @@ function character_wfm:Start()
 		doGearMovement = false,
 	}
 
+	self.settings.allow_stamina = self.script.mutator.GetConfigurationBool("allow_stamina")
+	self.settings.max_stamina = self.script.mutator.GetConfigurationInt("stamina_amount")
+	self.settings.when_breathe = self.script.mutator.GetConfigurationInt("stamina_breathing")
 	self.settings.painWound = self.script.mutator.GetConfigurationInt("crying_health")
 	self.settings.heavilyWounded = self.script.mutator.GetConfigurationInt("heavily_wounded")
 	self.settings.gearVolume = self.script.mutator.GetConfigurationFloat("gear_volume")
@@ -161,7 +165,7 @@ function character_wfm:enable(actor, audioNode)
 		local delay = false
 		local fadeOut = 0
 		
-		if self.settings.stamina < 70 then
+		if self.settings.stamina < self.settings.when_breathe then
 			if delay == false then
 				delay = true
 			end
@@ -224,8 +228,12 @@ function character_wfm:enable(actor, audioNode)
 		end
 	end)
 
-	-- stamina (WIP)
+	-- stamina
 	self.script.StartCoroutine(function()
+		if self.settings.allow_stamina == false then
+			return
+		end
+
 		if actor.isPlayer == false then
 			return
 		end
@@ -234,8 +242,14 @@ function character_wfm:enable(actor, audioNode)
 		local breakTime = 0
 
 		while true do
+			if actor.isDead == true then
+				break
+			end
+
 			coroutine.yield(WaitForSeconds(0.05))
-			exhaustedSounds()
+			if self.settings.when_breathe ~= 0 then
+				exhaustedSounds()
+			end
 
 			if exhausted == true then
 				if Player.allowSprint == true then
